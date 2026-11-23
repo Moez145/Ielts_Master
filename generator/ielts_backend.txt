@@ -1,0 +1,43 @@
+IELTS_WEBSITES/
+├── app/
+│   ├── api/
+│   │   ├── v1/
+│   │   │   ├── endpoints/
+│   │   │   │   ├── auth.py
+│   │   │   │   ├── tests.py
+│   │   │   │   ├── writing.py        # Essay submission & AI evaluation
+│   │   │   │   └── speaking.py       # Audio upload & Whisper/AI scoring
+│   │   │   └── router.py
+│   │   └── deps.py
+│   ├── core/
+│   │   ├── config.py                 # Pydantic settings & env variables
+│   │   ├── database.py               # SQLAlchemy async session setup
+│   │   └── security.py               # JWT tokens & password hashing
+│   ├── models/
+│   │   ├── user.py                   # User database models
+│   │   ├── test_attempt.py           # Stored test results & band scores
+│   │   └── submission.py             # Essay and audio transcript logs
+│   ├── schemas/
+│   │   ├── user.py                   # Pydantic validation schemas
+│   │   ├── evaluation.py             # Request/response schemas for AI feedback
+│   │   └── test.py
+│   ├── services/
+│   │   ├── ai_evaluator.py           # Core LLM logic (Gemini/OpenAI prompts for IELTS criteria)
+│   │   ├── speech_service.py         # Whisper API / audio processing for Speaking
+│   │   └── scoring_engine.py         # Band score calculation algorithms
+│   └── main.py                       # FastAPI app initialization & CORS middleware
+├── tests/
+│   ├── test_writing.py
+│   ├── test_speaking.py
+│   └── test_scoring.py
+├── data/
+│   ├── prompts/
+│   │   ├── writing_task1_prompt.txt  # System prompts enforcing strict IELTS rubrics
+│   │   └── writing_task2_prompt.txt
+│   └── sample_tests.json
+├── .env.example
+├── .gitignore
+├── Dockerfile
+├── docker-compose.yml
+├── requirements.txt
+└── README.md

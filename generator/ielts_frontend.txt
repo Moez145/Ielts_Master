@@ -1,0 +1,81 @@
+IELTS_WEBSITE/
+├── public/
+│   ├── audio/
+│   │   ├── section-1-campus-tour.mp3
+│   │   └── section-2-lecture.mp3
+│   └── favicon.svg
+├── src/
+│   ├── assets/
+│   │   └── logo.svg
+│   ├── components/
+│   │   ├── common/
+│   │   │   ├── Navbar.tsx
+│   │   │   ├── Footer.tsx
+│   │   │   ├── Button.tsx
+│   │   │   ├── BandBadge.tsx
+│   │   │   └── Modal.tsx
+│   │   ├── landing/
+│   │   │   ├── HeroSection.tsx
+│   │   │   ├── StatsBar.tsx
+│   │   │   ├── FeaturesGrid.tsx
+│   │   │   ├── Testimonials.tsx
+│   │   │   ├── PricingSection.tsx
+│   │   │   └── FaqAccordion.tsx
+│   │   ├── dashboard/
+│   │   │   ├── WelcomeBanner.tsx
+│   │   │   ├── ModuleCards.tsx
+│   │   │   ├── PerformanceChart.tsx
+│   │   │   ├── StudyPlanChecklist.tsx
+│   │   │   └── RecentActivity.tsx
+│   │   ├── practice/
+│   │   │   ├── listening/
+│   │   │   │   ├── AudioPlayer.tsx
+│   │   │   │   └── ListeningQuestions.tsx
+│   │   │   ├── reading/
+│   │   │   │   ├── PassageViewer.tsx
+│   │   │   │   ├── CountdownTimer.tsx
+│   │   │   │   └── ReadingQuestions.tsx
+│   │   │   ├── writing/
+│   │   │   │   ├── EssayEditor.tsx
+│   │   │   │   └── WritingAiFeedback.tsx
+│   │   │   └── speaking/
+│   │   │       ├── MicRecorder.tsx
+│   │   │       └── SpeakingAiScorecard.tsx
+│   │   └── results/
+│   │       ├── OverallScoreCard.tsx
+│   │       ├── ModuleBreakdown.tsx
+│   │       └── StrengthsWeaknesses.tsx
+│   ├── data/
+│   │   ├── listeningTests.ts
+│   │   ├── readingPassages.ts
+│   │   ├── writingPrompts.ts
+│   │   ├── speakingCues.ts
+│   │   └── studyResources.ts
+│   ├── hooks/
+│   │   ├── useTimer.ts
+│   │   └── useAudioRecorder.ts
+│   ├── pages/
+│   │   ├── LandingPage.tsx
+│   │   ├── DashboardPage.tsx
+│   │   ├── ListeningPage.tsx
+│   │   ├── ReadingPage.tsx
+│   │   ├── WritingPage.tsx
+│   │   ├── SpeakingPage.tsx
+│   │   ├── ResultsPage.tsx
+│   │   ├── ResourcesPage.tsx
+│   │   └── AuthPage.tsx
+│   ├── services/
+│   │   ├── aiEvaluator.ts
+│   │   └── storageService.ts
+│   ├── types/
+│   │   └── ielts.ts
+│   ├── App.tsx
+│   ├── main.tsx
+│   └── index.css
+├── .env.example
+├── .gitignore
+├── index.html
+├── package.json
+├── tailwind.config.js
+├── tsconfig.json
+└── README.md
