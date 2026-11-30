@@ -2,7 +2,8 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
+from typing import Generator
 
 # Locate .env in the backend root directory
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -33,7 +34,7 @@ SessionLocal = sessionmaker(
 )
 
 # FastAPI database dependency
-def get_db():
+def get_db() -> Generator[Session, None, None]:
     db = SessionLocal()
     try:
         yield db
