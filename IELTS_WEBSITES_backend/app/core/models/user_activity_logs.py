@@ -1,6 +1,6 @@
 import uuid
-
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import ForeignKey, String, DateTime
 from sqlalchemy.dialects.postgresql import UUID, JSONB
@@ -11,7 +11,6 @@ from app.core.database import Base
 
 
 class UserActivityLogs(Base):
-
     __tablename__ = "user_activity_logs"
 
     # Primary Key
@@ -24,14 +23,15 @@ class UserActivityLogs(Base):
     # Foreign Key
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("users.id"),
-        nullable=False
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
     )
 
     # Activity Type
-    activity_type: Mapped[str | None] = mapped_column(
+    activity_type: Mapped[str] = mapped_column(
         String(100),
-        nullable=True
+        nullable=False
     )
 
     # Related Entity ID
@@ -41,7 +41,7 @@ class UserActivityLogs(Base):
     )
 
     # Activity Metadata
-    activity_metadata: Mapped[dict | None] = mapped_column(
+    activity_metadata: Mapped[dict[str, Any] | None] = mapped_column(
         "metadata",
         JSONB,
         nullable=True
@@ -51,5 +51,6 @@ class UserActivityLogs(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
-        nullable=False
+        nullable=False,
+        index=True
     )

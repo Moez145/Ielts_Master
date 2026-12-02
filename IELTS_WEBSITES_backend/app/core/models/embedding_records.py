@@ -1,16 +1,65 @@
 import uuid
-from sqlalchemy import ForeignKey
-from sqlalchemy import Column,String,Boolean,DateTime,Integer
-from sqlalchemy.dialects.postgresql import UUID,JSONB
-from sqlalchemy.sql import func
-from app.core.database import Base
-from sqlalchemy.orm import Mapped,mapped_column
+from datetime import datetime
 
-class embedding_records(Base):
-    __tablename__="embedding_records"
-    
-    id:Mapped[uuid.UUID]=mapped_column(UUID(as_uuid=True),primary_key=True,default=uuid.uuid4)
-    chunk_id:Mapped[uuid.UUID]=mapped_column(UUID(as_uuid=True),ForeignKey("users.id"),unique=True,default=uuid.uuid4)
-    embedding_model:Mapped[str]=mapped_column(String(255),nullable=False)
-    embedding:Mapped[vector]=mapped_column(Vector,nullable=False)
-    created_at:Mapped[DateTime]=mapped_column(DateTime(timezone=True),server_default=func.now(),nullable=False)    
+from pgvector.sqlalchemy import VECTOR
+from sqlalchemy import (
+    ForeignKey,
+    String,
+    DateTime,
+    UniqueConstraint,
+    Index
+)
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.sql import func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.database import Base
+
+
+class EmbeddingRecord(Base):
+    __tablename__ = "embedding_records"
+
+    # Primary Key
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4
+    )
+
+    # Document Chunk Foreign Key
+    chunk_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("document_chunks.id", ondelete="CASCADE"),
+        nullable=False
+    )
+
+    # Embedding Model
+    embedding_model: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False
+    )
+
+    # Vector Embedding
+    embedding: Mapped[list[float]] = mapped_column(
+        VECTOR(1536),
+        nullable=False
+    )
+
+    # Timestamp
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "chunk_id",
+            "embedding_model",
+            name="uq_embedding_chunk_model"
+        ),
+        Index(
+            "ix_embedding_records_chunk_id",
+            "chunk_id"
+        ),
+    )

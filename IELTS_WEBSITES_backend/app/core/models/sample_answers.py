@@ -1,20 +1,80 @@
 import uuid
-from sqlalchemy import ForeignKey
-from sqlalchemy import Column,String,Boolean,DateTime,Integer
-from sqlalchemy.dialects.postgresql import UUID,JSONB
-from sqlalchemy.sql import func
-from app.core.database import Base
-from sqlalchemy.orm import Mapped,mapped_column
+from datetime import datetime
 
-class sample_answers(Base):
-    __tablename__="sample_answers"
-    
-    id:Mapped[uuid.UUID]=mapped_column(UUID(as_uuid=True),primary_key=True,default=uuid.uuid4)
-    
-    skill:Mapped[str]=mapped_column(String(30))
-    task_type:Mapped[str]=mapped_column(String(50))
-    title:Mapped[str]=mapped_column(String(255))
-    answer_text:Mapped[str]=mapped_column(String(255))
-    band_score:Mapped[float]=mapped_column(float,nullable=False)
-    examiner_feedback:Mapped[str]=mapped_column(String(255))
-    created_at:Mapped[DateTime]=mapped_column(DateTime(timezone=True),server_default=func.now(),nullable=False)
+from sqlalchemy import (
+    String,
+    Float,
+    Text,
+    DateTime,
+    CheckConstraint
+)
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.sql import func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.database import Base
+
+
+class SampleAnswer(Base):
+    __tablename__ = "sample_answers"
+
+    # Primary Key
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4
+    )
+
+    # IELTS Skill
+    skill: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False
+    )
+
+    # Task Information
+    task_type: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False
+    )
+
+    title: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False
+    )
+
+    # Sample Answer
+    answer_text: Mapped[str] = mapped_column(
+        Text,
+        nullable=False
+    )
+
+    # IELTS Band Score
+    band_score: Mapped[float] = mapped_column(
+        Float,
+        nullable=False
+    )
+
+    # Examiner Feedback
+    examiner_feedback: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+
+    # Timestamp
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )
+
+    # Database Constraints
+    __table_args__ = (
+        CheckConstraint(
+            "skill IN ('listening', 'reading', 'writing', 'speaking')",
+            name="check_sample_answer_skill"
+        ),
+        CheckConstraint(
+            "band_score >= 0 AND band_score <= 9",
+            name="check_sample_answer_band"
+        ),
+    )
