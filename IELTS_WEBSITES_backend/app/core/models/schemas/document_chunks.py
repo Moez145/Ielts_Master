@@ -3,12 +3,7 @@ from datetime import datetime
 from typing import Any, Self
 
 from pydantic import (
-    AliasChoices,
-    BaseModel,
-    ConfigDict,
-    Field,
-    model_validator,
-)
+    AliasChoices,BaseModel,ConfigDict,Field,model_validator)
 
 
 class DocumentChunkBase(BaseModel):
