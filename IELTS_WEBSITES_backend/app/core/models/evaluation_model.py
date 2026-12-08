@@ -14,5 +14,5 @@ class evaluation_model(Base):
     provider:Mapped[str|None]=mapped_column(String(100),nullable=True)
     model_version:Mapped[str|None]=mapped_column(String(100),nullable=True)
     evaluation_type:Mapped[str|None]=mapped_column(String(50),nullable=True)
-    is_active:Mapped[Boolean]=mapped_column(bool,default=True,nullable=False)
+    is_active:Mapped[Boolean]=mapped_column(Boolean,default=True,nullable=False)
     created_at:Mapped[DateTime]=mapped_column(DateTime(timezone=True),server_default=func.now(),nullable=False)

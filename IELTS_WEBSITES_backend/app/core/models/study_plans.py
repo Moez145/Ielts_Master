@@ -1,9 +1,10 @@
 import uuid
 from sqlalchemy import ForeignKey
-from sqlalchemy import Column,String,Boolean,DateTime
+from sqlalchemy import Column,String,Boolean,DateTime,Float
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 from app.core.database import Base
+from sqlalchemy import Float
 from sqlalchemy.orm import Mapped,mapped_column
 
 class study_plans(Base):
@@ -15,7 +16,7 @@ class study_plans(Base):
     description:Mapped[str|None]=mapped_column(String(255),nullable=True)
     start_date:Mapped[DateTime]=mapped_column(DateTime(timezone=True),server_default=func.now(),nullable=False)
     end_date:Mapped[DateTime]=mapped_column(DateTime(timezone=True),server_default=func.now(),nullable=False)
-    target_band:Mapped[float]=mapped_column(float,nullable=False)
+    target_band:Mapped[Float|None] =mapped_column(Float,nullable=True)
     status:Mapped[bool]=mapped_column(Boolean,nullable=False)
     created_at:Mapped[DateTime]=mapped_column(DateTime(timezone=True),server_default=func.now(),nullable=True)
     
