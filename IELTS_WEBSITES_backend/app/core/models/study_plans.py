@@ -1,6 +1,6 @@
 import uuid
 from datetime import date, datetime
-
+from sqlalchemy import Date, DateTime
 from sqlalchemy import ForeignKey, String, DateTime, Float, Text, CheckConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
@@ -40,12 +40,12 @@ class StudyPlan(Base):
 
     # Study Plan Dates
     start_date: Mapped[date] = mapped_column(
-        datetime,
-        nullable=False
+    Date,
+    nullable=False
     )
 
     end_date: Mapped[date] = mapped_column(
-        datetime,
+        Date,
         nullable=False
     )
 
