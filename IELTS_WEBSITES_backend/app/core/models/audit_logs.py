@@ -54,7 +54,7 @@ class audit_logs(Base):
     )
     
     # Metadata
-    metadata: Mapped[dict | None] = mapped_column(
+    metadata_audit: Mapped[dict | None] = mapped_column(
         "metadata",
         JSONB,
         nullable=True
