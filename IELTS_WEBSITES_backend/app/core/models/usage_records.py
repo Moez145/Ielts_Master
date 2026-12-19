@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-
+from sqlalchemy import CheckConstraint
 from sqlalchemy import ForeignKey, String, Integer, DateTime, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
@@ -66,12 +66,20 @@ class UsageRecord(Base):
 
     # Prevent duplicate usage records for the same period and feature
     __table_args__ = (
-        UniqueConstraint(
-            "user_id",
-            "plan_id",
-            "feature_key",
-            "period_start",
-            "period_end",
-            name="uq_usage_record_period"
-        ),
+    UniqueConstraint(
+        "user_id",
+        "plan_id",
+        "feature_key",
+        "period_start",
+        "period_end",
+        name="uq_usage_record_period",
+    ),
+    CheckConstraint(
+        "usage_count >= 0",
+        name="check_usage_record_count",
+    ),
+    CheckConstraint(
+        "period_end > period_start",
+        name="check_usage_record_period",
+    ),
     )

@@ -2,9 +2,8 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-# Adjust to the providers you actually support
 WebhookProvider = Literal["stripe", "paypal", "paddle", "safepay"]
 
 
@@ -15,19 +14,29 @@ class PaymentWebhookEventBase(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+    @field_validator("provider_event_id", "event_type")
+    @classmethod
+    def strip_non_blank_strings(cls, value: str) -> str:
+        value = value.strip()
 
-# Internal only: built by the webhook endpoint after the signature is verified
+        if not value:
+            raise ValueError("Field cannot be blank or whitespace only")
+
+        return value
+
+
+# Internal only: created after webhook signature verification
 class PaymentWebhookEventCreate(PaymentWebhookEventBase):
     payload: dict[str, Any]
 
 
-# Admin list view: no payload, so listing stays small and PII stays out
+# Admin list view: excludes raw payload
 class PaymentWebhookEventAdminListItem(PaymentWebhookEventBase):
     id: uuid.UUID
     processed_at: datetime | None = None
     created_at: datetime
 
 
-# Admin detail view: includes the raw payload for debugging
+# Admin detail view: includes raw payload
 class PaymentWebhookEventAdminDetail(PaymentWebhookEventAdminListItem):
     payload: dict[str, Any]

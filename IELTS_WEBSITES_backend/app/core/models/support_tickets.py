@@ -68,12 +68,13 @@ class SupportTicket(Base):
 
     # Database Constraints
     __table_args__ = (
-        CheckConstraint(
-            "status IN ('open', 'in_progress', 'resolved', 'closed')",
-            name="check_support_ticket_status"
+       CheckConstraint(
+            "char_length(btrim(subject)) >= 3 AND char_length(subject) <= 255",
+            name="check_support_ticket_subject_length"
         ),
         CheckConstraint(
-            "priority IN ('low', 'medium', 'high', 'urgent')",
-            name="check_support_ticket_priority"
+            "char_length(btrim(description)) >= 10 "
+            "AND char_length(description) <= 10000",
+            name="check_support_ticket_description_length"
         ),
     )

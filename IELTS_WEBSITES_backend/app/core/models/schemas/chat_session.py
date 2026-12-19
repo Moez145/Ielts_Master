@@ -1,3 +1,4 @@
+
 import uuid
 from datetime import datetime
 
@@ -5,13 +6,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class ChatSessionBase(BaseModel):
-    skill: str | None = Field(default=None, max_length=50)
+    skill: str | None = Field(default=None, max_length=255)
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class ChatSessionCreate(ChatSessionBase):
-    # user_id is not accepted from the client; take it from the auth token
     pass
 
 

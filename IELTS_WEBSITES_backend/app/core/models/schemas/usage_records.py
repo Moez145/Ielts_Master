@@ -1,5 +1,4 @@
 import uuid
-from datetime import datetime
 from typing import Self
 
 from pydantic import (
@@ -8,6 +7,7 @@ from pydantic import (
     ConfigDict,
     Field,
     computed_field,
+    field_validator,
     model_validator,
 )
 
@@ -20,34 +20,66 @@ class UsageRecordBase(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+    @field_validator("feature_key")
+    @classmethod
+    def clean_feature_key(cls, v: str) -> str:
+        v = v.strip()
+
+        if not v:
+            raise ValueError("feature_key cannot be blank")
+
+        return v
+
     @model_validator(mode="after")
     def check_period(self) -> Self:
         if self.period_end <= self.period_start:
             raise ValueError("period_end must be after period_start")
+
         return self
 
 
-# Internal only: created by the quota service on first use in a period
+# Internal only: created by quota service
 class UsageRecordCreate(UsageRecordBase):
     user_id: uuid.UUID
     plan_id: uuid.UUID
 
 
-# Admin/support view of the raw row
+# Admin/support view
 class UsageRecordResponse(UsageRecordBase):
     id: uuid.UUID
+    user_id: uuid.UUID
     plan_id: uuid.UUID
-    created_at: datetime
+    created_at: AwareDatetime
 
 
-# Client-facing: usage against the plan's limit, built in the route
+# Client-facing quota status
 class FeatureUsageStatus(BaseModel):
-    feature_key: str
-    feature_name: str
+    feature_key: str = Field(min_length=1, max_length=100)
+    feature_name: str = Field(min_length=1, max_length=255)
     used: int = Field(ge=0)
-    limit: int | None = None  # None = unlimited
-    period_start: datetime
-    resets_at: datetime
+    limit: int | None = Field(default=None, ge=0)
+    period_start: AwareDatetime
+    resets_at: AwareDatetime
+
+    @field_validator("feature_key", "feature_name")
+    @classmethod
+    def clean_text(cls, v: str) -> str:
+        v = v.strip()
+
+        if not v:
+            raise ValueError("Value cannot be blank")
+
+        return v
+
+    @model_validator(mode="after")
+    def check_period(self) -> Self:
+        if self.resets_at <= self.period_start:
+            raise ValueError("resets_at must be after period_start")
+
+        if self.limit is not None and self.used > self.limit:
+            raise ValueError("used cannot exceed limit")
+
+        return self
 
     @computed_field
     @property

@@ -2,7 +2,14 @@ import uuid
 from datetime import datetime
 from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
+
 
 RunStatus = Literal["pending", "processing", "completed", "failed"]
 
@@ -13,13 +20,21 @@ class EvaluationRunBase(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+    @field_validator("evaluation_type")
+    @classmethod
+    def validate_evaluation_type(cls, value: str) -> str:
+        value = value.strip()
 
-# Client-facing: user_id, model_id, status and token counts are set server-side
+        if not value:
+            raise ValueError("evaluation_type cannot be blank")
+
+        return value
+
+
 class EvaluationRunCreate(EvaluationRunBase):
     pass
 
 
-# Internal only: used by the evaluation service to update progress
 class EvaluationRunUpdate(BaseModel):
     status: RunStatus | None = None
     input_tokens: int | None = Field(default=None, ge=0)
@@ -42,8 +57,16 @@ class EvaluationRunResponse(EvaluationRunBase):
     started_at: datetime
     completed_at: datetime | None = None
 
+    model_config = ConfigDict(from_attributes=True)
+
     @model_validator(mode="after")
     def check_completion_order(self) -> Self:
-        if self.completed_at and self.completed_at < self.started_at:
-            raise ValueError("completed_at cannot be before started_at")
+        if (
+            self.completed_at is not None
+            and self.completed_at < self.started_at
+        ):
+            raise ValueError(
+                "completed_at cannot be before started_at"
+            )
+
         return self

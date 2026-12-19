@@ -10,57 +10,82 @@ from pydantic import (
     model_validator,
 )
 
-from IELTS_WEBSITES_backend.app.core.models.schemas.plans import PlanWithFeatures
+from app.core.models.schemas.plans import PlanWithFeatures
 
-SubscriptionStatus = Literal["active", "cancelled", "expired", "pending", "past_due"]
+
+SubscriptionStatus = Literal[
+    "active",
+    "cancelled",
+    "expired",
+    "pending",
+    "past_due",
+]
+
 ENTITLED_STATUSES = ("active", "past_due")
 
 
-# Client-facing: start a purchase. The price always comes from the Plan row, never from the client.
+# Client-facing: start a purchase
 class SubscriptionCheckoutRequest(BaseModel):
     plan_id: uuid.UUID
 
 
-# Client-facing: where to send the user to pay
+# Client-facing: payment provider checkout URL
 class SubscriptionCheckoutResponse(BaseModel):
     checkout_url: str
 
 
-# Internal only: created by checkout, then activated by a verified webhook
+# Internal only: created by checkout
 class SubscriptionCreate(BaseModel):
     user_id: uuid.UUID
     plan_id: uuid.UUID
     status: Literal["pending", "active"] = "pending"
     starts_at: AwareDatetime
-    ends_at: AwareDatetime | None = None  # None = lifetime plan
+    ends_at: AwareDatetime | None = None
 
     @model_validator(mode="after")
     def check_dates(self) -> Self:
         if self.ends_at is not None and self.ends_at <= self.starts_at:
             raise ValueError("ends_at must be after starts_at")
+
         return self
 
 
-# Internal only: applied by webhook handlers and the expiry job
+# Internal only: webhook and expiry-job updates
 class SubscriptionStatusUpdate(BaseModel):
     status: SubscriptionStatus
     ends_at: AwareDatetime | None = None
     cancelled_at: AwareDatetime | None = None
 
+    @model_validator(mode="after")
+    def check_dates(self) -> Self:
+        if self.ends_at is not None and self.ends_at <= datetime.now(timezone.utc):
+            if self.status in ("active", "past_due"):
+                raise ValueError(
+                    "An entitled subscription cannot have an expired end date"
+                )
 
-# Client-facing: cancel at the end of the paid period (default) or immediately
+        if self.status == "cancelled" and self.cancelled_at is None:
+            raise ValueError(
+                "cancelled_at is required when status is cancelled"
+            )
+
+        return self
+
+
+# Client-facing: cancellation request
 class SubscriptionCancelRequest(BaseModel):
     at_period_end: bool = True
 
 
+# Standard subscription response
 class SubscriptionResponse(BaseModel):
     id: uuid.UUID
     plan_id: uuid.UUID
     status: SubscriptionStatus
-    starts_at: datetime
-    ends_at: datetime | None = None
-    cancelled_at: datetime | None = None
-    created_at: datetime
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime | None = None
+    cancelled_at: AwareDatetime | None = None
+    created_at: AwareDatetime
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -68,6 +93,7 @@ class SubscriptionResponse(BaseModel):
     @property
     def is_entitled(self) -> bool:
         now = datetime.now(timezone.utc)
+
         return (
             self.status in ENTITLED_STATUSES
             and self.starts_at <= now
@@ -77,10 +103,14 @@ class SubscriptionResponse(BaseModel):
     @computed_field
     @property
     def cancel_scheduled(self) -> bool:
-        # Cancelled by the user but still running until ends_at
-        return self.status in ENTITLED_STATUSES and self.cancelled_at is not None
+        return (
+            self.status in ENTITLED_STATUSES
+            and self.cancelled_at is not None
+            and self.ends_at is not None
+            and self.ends_at > datetime.now(timezone.utc)
+        )
 
 
-# Account page, reusing PlanWithFeatures from earlier
+# Account page: subscription with plan details
 class SubscriptionWithPlan(SubscriptionResponse):
-    plan: "PlanWithFeatures"
+    plan: PlanWithFeatures

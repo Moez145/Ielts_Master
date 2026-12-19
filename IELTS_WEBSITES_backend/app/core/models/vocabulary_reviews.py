@@ -1,52 +1,37 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, Integer, DateTime
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.sql import func
-from sqlalchemy.orm import Mapped, mapped_column
-
-from app.core.database import Base
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
-class VocabularyReview(Base):
-    __tablename__ = "vocabulary_reviews"
+# Client-facing: the learner's answer. The server computes everything else.
+class VocabularyReviewSubmit(BaseModel):
+    vocabulary_item_id: uuid.UUID
+    familiarity_level: int = Field(ge=0, le=5)  # self-rated recall quality
 
-    # Primary Key
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        primary_key=True,
-        default=uuid.uuid4
-    )
 
-    # Foreign Keys
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True
-    )
+# Internal only: used when a word is first added to a learner's deck
+class VocabularyReviewCreate(BaseModel):
+    user_id: uuid.UUID
+    vocabulary_item_id: uuid.UUID
 
-    vocabulary_item_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("vocabulary_items.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True
-    )
 
-    # Review Information
-    familiarity_level: Mapped[int] = mapped_column(
-        Integer,
-        nullable=False
-    )
+class VocabularyReviewResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
 
-    next_review_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        nullable=False
-    )
+    id: uuid.UUID
+    vocabulary_item_id: uuid.UUID
+    familiarity_level: int
+    next_review_at: AwareDatetime
+    last_review_at: AwareDatetime | None = None
 
-    last_review_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True),
-        nullable=True
-    )
+
+# Learner-facing due queue: the review state joined with the word
+class DueVocabularyItem(BaseModel):
+    vocabulary_item_id: uuid.UUID
+    word: str
+    definition: str
+    example_sentence: str
+    pronunciation: str
+    familiarity_level: int
+    next_review_at: AwareDatetime

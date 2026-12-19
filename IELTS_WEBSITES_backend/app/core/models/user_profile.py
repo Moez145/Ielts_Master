@@ -1,6 +1,6 @@
 import uuid
 from datetime import date, datetime
-
+from sqlalchemy import CheckConstraint
 from sqlalchemy import String, DateTime, ForeignKey, Float, Date
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
@@ -86,4 +86,17 @@ class UserProfile(Base):
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False
+    )
+    __table_args__ = (
+    CheckConstraint(
+        "target_band IS NULL OR "
+        "(target_band >= 0 AND target_band <= 9 "
+        "AND target_band * 2 = ROUND(target_band * 2))",
+        name="check_user_profile_target_band",
+    ),
+    CheckConstraint(
+        "exam_type IS NULL OR "
+        "exam_type IN ('Academic', 'General Training')",
+        name="check_user_profile_exam_type",
+    ),
     )

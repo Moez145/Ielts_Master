@@ -1,20 +1,29 @@
 import uuid
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, Field
 
-#1. Schema for bookmarks
-class BookmarksBaseModel(BaseModel):
-    sample_answer_id: uuid.UUID | None = Field(default=None)
-    lesson_id: uuid.UUID | None = Field(default=None)
-    model_config = ConfigDict(from_attributes=True)
-    
-    
-#2. Schema for creating bookmark
-class BookmarkCreate(BookmarksBaseModel):
+from pydantic import BaseModel, ConfigDict, model_validator
+
+
+class BookmarkBase(BaseModel):
+    lesson_id: uuid.UUID | None = None
+    sample_answer_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def validate_bookmark_target(self):
+        if (self.lesson_id is None) == (self.sample_answer_id is None):
+            raise ValueError(
+                "Exactly one of lesson_id or sample_answer_id must be provided."
+            )
+        return self
+
+
+class BookmarkCreate(BookmarkBase):
     pass
 
-#3. Schema for bookmark response
-class BookmarkResponse(BookmarksBaseModel):
+
+class BookmarkResponse(BookmarkBase):
     id: uuid.UUID
     user_id: uuid.UUID
     created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

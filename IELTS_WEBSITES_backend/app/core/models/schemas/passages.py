@@ -1,7 +1,9 @@
 import uuid
 from datetime import datetime
-from question_media_Assets import QuestionMediaAssetDetail
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Self
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator,model_validator
+from app.core.models.schemas.passage_media_assets import PassageMediaAssetDetail
 
 
 class PassageBase(BaseModel):
@@ -12,18 +14,52 @@ class PassageBase(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+    @field_validator("content", "passage_type")
+    @classmethod
+    def strip_required_strings(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Field cannot be blank or whitespace only")
+        return value
 
-# Admin only. section_id comes from the URL, word_count is computed server-side
+    @field_validator("title")
+    @classmethod
+    def strip_title(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            raise ValueError("Title cannot be blank")
+        return value
+
+
 class PassageCreate(PassageBase):
     pass
 
 
-# Admin only
 class PassageUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=255)
     content: str | None = Field(default=None, min_length=1, max_length=50000)
     passage_type: str | None = Field(default=None, min_length=1, max_length=50)
     display_order: int | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def validate_update_fields(self) -> Self:
+        for field in ("content", "passage_type", "title"):
+            value = getattr(self, field)
+
+            if value is None:
+                if (
+                    field in ("content", "passage_type")
+                    and field in self.model_fields_set
+                ):
+                    raise ValueError(f"{field} cannot be null")
+                continue
+
+            if not value.strip():
+                raise ValueError(f"{field} cannot be blank")
+
+        return self
 
 
 class PassageResponse(PassageBase):
@@ -34,6 +70,5 @@ class PassageResponse(PassageBase):
     updated_at: datetime
 
 
-# Learner-facing: the passage plus its media, built in the route because URLs are signed
 class PassageWithMedia(PassageResponse):
-    media: list["QuestionMediaAssetDetail"] = []
+    media: list[PassageMediaAssetDetail] = Field(default_factory=list)

@@ -1,50 +1,38 @@
 import uuid
+from datetime import datetime
+from typing import Literal
 
-from sqlalchemy import (
-    ForeignKey,
-    String,
-    Integer,
-    CheckConstraint
-)
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
-
-from app.core.database import Base
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 
-class PassageMediaAsset(Base):
-    __tablename__ = "passage_media_assets"
+MediaPurpose = Literal["audio", "image", "diagram", "transcript"]
 
-    # Composite Primary Key
-    passage_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("passages.id", ondelete="CASCADE"),
-        primary_key=True,
-        nullable=False
-    )
 
-    media_asset_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("media_assets.id", ondelete="CASCADE"),
-        primary_key=True,
-        nullable=False
-    )
+class PassageMediaAssetBase(BaseModel):
+    purpose: MediaPurpose
+    display_order: int = Field(default=0, ge=0)
 
-    # Media Information
-    purpose: Mapped[str] = mapped_column(
-        String(50),
-        nullable=False
-    )
+    model_config = ConfigDict(from_attributes=True)
 
-    display_order: Mapped[int] = mapped_column(
-        Integer,
-        nullable=False,
-        default=0
-    )
 
-    __table_args__ = (
-        CheckConstraint(
-            "display_order >= 0",
-            name="check_passage_media_display_order"
-        ),
-    )
+class PassageMediaAssetCreate(PassageMediaAssetBase):
+    media_asset_id: uuid.UUID
+
+
+class PassageMediaAssetUpdate(BaseModel):
+    purpose: MediaPurpose | None = None
+    display_order: int | None = Field(default=None, ge=0)
+
+
+class PassageMediaAssetResponse(PassageMediaAssetBase):
+    passage_id: uuid.UUID
+    media_asset_id: uuid.UUID
+
+
+class PassageMediaAssetDetail(PassageMediaAssetBase):
+    media_asset_id: uuid.UUID
+    file_name: str
+    mime_type: str
+    duration_seconds: float | None = None
+    url: HttpUrl
+    url_expires_at: datetime

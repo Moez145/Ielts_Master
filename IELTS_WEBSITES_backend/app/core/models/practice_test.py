@@ -8,7 +8,7 @@ from sqlalchemy import (
     DateTime,
     Integer,
     Text,
-    CheckConstraint
+    CheckConstraint,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
@@ -24,96 +24,93 @@ class PracticeTest(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         primary_key=True,
-        default=uuid.uuid4
+        default=uuid.uuid4,
     )
 
     # Test Information
     title: Mapped[str] = mapped_column(
         String(255),
-        nullable=False
+        nullable=False,
     )
 
     description: Mapped[str | None] = mapped_column(
         Text,
-        nullable=True
+        nullable=True,
     )
 
     skill_type: Mapped[str] = mapped_column(
-        String(50),
-        nullable=False
+        String(30),
+        nullable=False,
     )
 
     difficulty: Mapped[str] = mapped_column(
         String(30),
-        nullable=False
+        nullable=False,
     )
 
-    # Test Configuration
     duration_minutes: Mapped[int] = mapped_column(
         Integer,
-        nullable=False
+        nullable=False,
     )
 
     total_marks: Mapped[int] = mapped_column(
         Integer,
-        nullable=False
+        nullable=False,
     )
 
-    # Publication
+    # Publication Information
     is_published: Mapped[bool] = mapped_column(
         Boolean,
         default=False,
-        nullable=False
+        nullable=False,
     )
 
     version: Mapped[int] = mapped_column(
         Integer,
         default=1,
-        nullable=False
+        nullable=False,
     )
 
-    # Creator
     created_by: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="RESTRICT"),
         nullable=False,
-        index=True
+        index=True,
     )
 
     # Timestamps
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
-        nullable=False
+        nullable=False,
     )
 
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
         onupdate=func.now(),
-        nullable=False
+        nullable=False,
     )
 
-    # Constraints
     __table_args__ = (
         CheckConstraint(
-            "duration_minutes > 0",
-            name="check_practice_test_duration"
-        ),
-        CheckConstraint(
-            "total_marks > 0",
-            name="check_practice_test_total_marks"
-        ),
-        CheckConstraint(
-            "version >= 1",
-            name="check_practice_test_version"
-        ),
-        CheckConstraint(
             "skill_type IN ('listening', 'reading', 'writing', 'speaking')",
-            name="check_practice_test_skill_type"
+            name="check_practice_test_skill_type",
         ),
         CheckConstraint(
             "difficulty IN ('beginner', 'intermediate', 'advanced')",
-            name="check_practice_test_difficulty"
+            name="check_practice_test_difficulty",
+        ),
+        CheckConstraint(
+            "duration_minutes > 0 AND duration_minutes <= 300",
+            name="check_practice_test_duration",
+        ),
+        CheckConstraint(
+            "total_marks > 0",
+            name="check_practice_test_total_marks",
+        ),
+        CheckConstraint(
+            "version >= 1",
+            name="check_practice_test_version",
         ),
     )

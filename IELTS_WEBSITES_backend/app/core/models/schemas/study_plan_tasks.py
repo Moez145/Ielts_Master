@@ -1,17 +1,41 @@
 import uuid
 from datetime import date
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
-# Includes vocabulary and grammar, so this is not the four-skill SkillType
-TaskSkill = Literal["listening", "reading", "writing", "speaking", "vocabulary", "grammar"]
-# Adjust to the task kinds your planner produces
-StudyTaskType = Literal[
-    "lesson", "practice_test", "mock_test", "essay", "speaking_practice",
-    "vocabulary_review", "grammar_exercise", "review",
+TaskSkill = Literal[
+    "listening",
+    "reading",
+    "writing",
+    "speaking",
+    "vocabulary",
+    "grammar",
 ]
-TaskStatus = Literal["pending", "in_progress", "completed", "skipped"]
+
+StudyTaskType = Literal[
+    "lesson",
+    "practice_test",
+    "mock_test",
+    "essay",
+    "speaking_practice",
+    "vocabulary_review",
+    "grammar_exercise",
+    "review",
+]
+
+TaskStatus = Literal[
+    "pending",
+    "in_progress",
+    "completed",
+    "skipped",
+]
 
 
 class StudyPlanTaskBase(BaseModel):
@@ -25,27 +49,79 @@ class StudyPlanTaskBase(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, value: str) -> str:
+        value = value.strip()
 
-# Internal only: written by the planner. study_plan_id comes from the plan being built.
+        if not value:
+            raise ValueError("Title cannot be blank")
+
+        return value
+
+    @field_validator("description")
+    @classmethod
+    def validate_description(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+
+        value = value.strip()
+
+        if not value:
+            return None
+
+        if len(value) > 2000:
+            raise ValueError("Description cannot exceed 2000 characters")
+
+        return value
+
+
+# Internal only: created by the planner
 class StudyPlanTaskCreate(StudyPlanTaskBase):
     study_plan_id: uuid.UUID
 
 
-# Client-facing PATCH: learners can only mark progress and reschedule
+# Client-facing PATCH: learners can only update progress and schedule
 class StudyPlanTaskUserUpdate(BaseModel):
     status: TaskStatus | None = None
     scheduled_date: date | None = None
 
 
+# Standard task response
 class StudyPlanTaskResponse(StudyPlanTaskBase):
     id: uuid.UUID
     study_plan_id: uuid.UUID
     status: TaskStatus
 
 
-# Grouped view for a calendar or "this week" screen
+# Grouped view for calendar or weekly progress
 class StudyPlanDay(BaseModel):
     date: date
-    total_minutes: int
-    completed_minutes: int
-    tasks: list[StudyPlanTaskResponse]
+    total_minutes: int = Field(ge=0)
+    completed_minutes: int = Field(ge=0)
+    tasks: list[StudyPlanTaskResponse] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_minutes(self) -> Self:
+        calculated_total = sum(
+            task.estimated_minutes for task in self.tasks
+        )
+
+        calculated_completed = sum(
+            task.estimated_minutes
+            for task in self.tasks
+            if task.status == "completed"
+        )
+
+        if self.total_minutes != calculated_total:
+            raise ValueError(
+                "total_minutes must equal the sum of task estimated_minutes"
+            )
+
+        if self.completed_minutes != calculated_completed:
+            raise ValueError(
+                "completed_minutes must equal the estimated minutes "
+                "of completed tasks"
+            )
+
+        return self

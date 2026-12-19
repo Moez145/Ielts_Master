@@ -1,13 +1,19 @@
 import uuid
-from datetime import datetime
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
-from IELTS_WEBSITES_backend.app.core.models.schemas.passages import PassageResponse
-from IELTS_WEBSITES_backend.app.core.models.schemas.question_group import QuestionGroupWithQuestions
+from app.core.models.schemas.passages import PassageResponse
+from app.core.models.schemas.question_group import QuestionGroupWithQuestions
 
-# Adjust if section_type holds something else (for example "part_1")
+
 SectionType = Literal["listening", "reading", "writing", "speaking"]
 
 
@@ -20,13 +26,22 @@ class TestSectionBase(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+    @field_validator("title", "instruction")
+    @classmethod
+    def clean_text(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
 
-# Admin only: test_id comes from the URL
+        v = v.strip()
+        return v or None
+
+
+# Admin only
 class TestSectionCreate(TestSectionBase):
     section_type: SectionType
 
 
-# Admin only: section_type is immutable because questions and attempts depend on it
+# Admin only: PATCH
 class TestSectionUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=255)
     instruction: str | None = Field(default=None, max_length=5000)
@@ -34,27 +49,61 @@ class TestSectionUpdate(BaseModel):
     total_marks: int | None = Field(default=None, gt=0)
     display_order: int | None = Field(default=None, ge=0)
 
+    @field_validator("title", "instruction")
+    @classmethod
+    def clean_text(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
 
-# Admin bulk reorder: set the order of all sections of a test in one request
+        v = v.strip()
+        return v or None
+
+    @model_validator(mode="after")
+    def validate_update(self) -> Self:
+        if not self.model_fields_set:
+            raise ValueError("At least one field must be provided")
+
+        return self
+
+
+# Admin bulk reorder
 class TestSectionReorder(BaseModel):
     section_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
 
+    @field_validator("section_ids")
+    @classmethod
+    def unique_section_ids(cls, v: list[uuid.UUID]) -> list[uuid.UUID]:
+        if len(v) != len(set(v)):
+            raise ValueError("Duplicate section IDs are not allowed")
 
+        return v
+
+
+# Standard response
 class TestSectionResponse(TestSectionBase):
     id: uuid.UUID
     test_id: uuid.UUID
     section_type: SectionType
-    created_at: datetime
-    updated_at: datetime
+    created_at: AwareDatetime
+    updated_at: AwareDatetime
 
 
-# Learner-facing: no timestamps
-class TestSectionPublic(TestSectionBase):
+# Learner-facing response
+class TestSectionPublic(BaseModel):
     id: uuid.UUID
+    title: str | None = None
+    instruction: str | None = None
+    duration_minutes: int | None = None
+    total_marks: int | None = None
+    display_order: int
     section_type: SectionType
 
+    model_config = ConfigDict(from_attributes=True)
 
-# Learner-facing full section, reusing schemas from earlier. It must never include answer keys.
+
+# Learner-facing full section
 class TestSectionWithContent(TestSectionPublic):
-    passages: list["PassageResponse"] = []
-    question_groups: list["QuestionGroupWithQuestions"] = []
+    passages: list[PassageResponse] = Field(default_factory=list)
+    question_groups: list[QuestionGroupWithQuestions] = Field(
+        default_factory=list
+    )

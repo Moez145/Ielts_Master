@@ -3,27 +3,45 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
-PaymentStatus = Literal["pending", "successful", "failed", "refunded", "cancelled"]
+PaymentStatus = Literal[
+    "pending",
+    "successful",
+    "failed",
+    "refunded",
+    "cancelled",
+]
 
 
 class PaymentBase(BaseModel):
-    amount: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
+    amount: Decimal = Field(
+        ge=0,
+        max_digits=10,
+        decimal_places=2,
+    )
     currency: str = Field(min_length=3, max_length=3)
 
     model_config = ConfigDict(from_attributes=True)
 
     @field_validator("currency")
     @classmethod
-    def normalize_currency(cls, v: str) -> str:
-        v = v.upper()
-        if not v.isalpha():
+    def normalize_currency(cls, value: str) -> str:
+        value = value.strip().upper()
+
+        if len(value) != 3 or not value.isalpha():
             raise ValueError("currency must be a 3-letter ISO 4217 code")
-        return v
+
+        return value
 
 
-# Internal only: created by the checkout flow or the webhook handler
+# Internal only
 class PaymentCreate(PaymentBase):
     subscription_id: uuid.UUID
     user_id: uuid.UUID
@@ -32,22 +50,48 @@ class PaymentCreate(PaymentBase):
     status: PaymentStatus = "pending"
     paid_at: datetime | None = None
 
+    @field_validator("payment_provider", "provider_transaction_id")
+    @classmethod
+    def strip_non_blank_strings(cls, value: str) -> str:
+        value = value.strip()
+
+        if not value:
+            raise ValueError("Field cannot be blank or whitespace only")
+
+        return value
+
     @model_validator(mode="after")
     def check_paid_at(self) -> Self:
         if self.status == "successful" and self.paid_at is None:
-            raise ValueError("paid_at is required when status is 'successful'")
+            raise ValueError("paid_at is required for successful payments")
+
         if self.status in ("pending", "failed", "cancelled") and self.paid_at is not None:
-            raise ValueError(f"paid_at must be empty when status is '{self.status}'")
+            raise ValueError(
+                f"paid_at must be empty when status is '{self.status}'"
+            )
+
         return self
 
 
-# Internal only: used by webhook handlers to move a payment forward
+# Internal only
 class PaymentStatusUpdate(BaseModel):
     status: PaymentStatus
     paid_at: datetime | None = None
 
+    @model_validator(mode="after")
+    def check_paid_at(self) -> Self:
+        if self.status == "successful" and self.paid_at is None:
+            raise ValueError("paid_at is required for successful payments")
 
-# Client-facing: no provider transaction ID
+        if self.status in ("pending", "failed", "cancelled") and self.paid_at is not None:
+            raise ValueError(
+                f"paid_at must be empty when status is '{self.status}'"
+            )
+
+        return self
+
+
+# Client-facing
 class PaymentResponse(PaymentBase):
     id: uuid.UUID
     subscription_id: uuid.UUID
@@ -56,7 +100,7 @@ class PaymentResponse(PaymentBase):
     created_at: datetime
 
 
-# Admin view: adds the provider reference for support and reconciliation
+# Admin only
 class PaymentAdminResponse(PaymentResponse):
     user_id: uuid.UUID
     payment_provider: str

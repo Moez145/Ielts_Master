@@ -6,8 +6,6 @@ from sqlalchemy import (
     String,
     Integer,
     DateTime,
-    Text,
-    CheckConstraint
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
@@ -23,13 +21,14 @@ class Passage(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         primary_key=True,
-        default=uuid.uuid4
+        default=uuid.uuid4,
+        nullable=False
     )
 
     # Foreign Key
     section_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("test_sections.id", ondelete="CASCADE"),
+        ForeignKey("sections.id", ondelete="CASCADE"),
         nullable=False,
         index=True
     )
@@ -40,27 +39,26 @@ class Passage(Base):
         nullable=True
     )
 
-    content: Mapped[str] = mapped_column(
-        Text,
-        nullable=False
+    content: Mapped[str | None] = mapped_column(
+        String,
+        nullable=True
     )
 
-    passage_type: Mapped[str] = mapped_column(
+    passage_type: Mapped[str | None] = mapped_column(
         String(50),
-        nullable=False
+        nullable=True
     )
 
     # Passage Statistics
     word_count: Mapped[int] = mapped_column(
         Integer,
-        nullable=False,
-        default=0
+        default=0,
+        nullable=False
     )
 
     display_order: Mapped[int] = mapped_column(
         Integer,
-        nullable=False,
-        default=0
+        nullable=False
     )
 
     # Timestamps
@@ -75,15 +73,4 @@ class Passage(Base):
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False
-    )
-
-    __table_args__ = (
-        CheckConstraint(
-            "word_count >= 0",
-            name="check_passage_word_count"
-        ),
-        CheckConstraint(
-            "display_order >= 0",
-            name="check_passage_display_order"
-        ),
     )

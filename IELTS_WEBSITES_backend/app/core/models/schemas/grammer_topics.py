@@ -2,7 +2,12 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+)
 
 GrammarDifficulty = Literal["beginner", "intermediate", "advanced"]
 
@@ -15,6 +20,16 @@ class GrammarTopicBase(BaseModel):
     display_order: int = Field(default=0, ge=0)
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("title", "description", "content")
+    @classmethod
+    def strip_non_blank(cls, value: str) -> str:
+        value = value.strip()
+
+        if not value:
+            raise ValueError("Field cannot be blank or whitespace only")
+
+        return value
 
 
 # Admin only
@@ -31,8 +46,23 @@ class GrammarTopicUpdate(BaseModel):
     display_order: int | None = Field(default=None, ge=0)
     is_published: bool | None = None
 
+    model_config = ConfigDict(from_attributes=True)
 
-# Learner-facing list view: no heavy `content` field
+    @field_validator("title", "description", "content")
+    @classmethod
+    def strip_optional_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+
+        value = value.strip()
+
+        if not value:
+            raise ValueError("Field cannot be blank or whitespace only")
+
+        return value
+
+
+# Learner-facing list view
 class GrammarTopicListItem(BaseModel):
     id: uuid.UUID
     title: str
@@ -49,3 +79,5 @@ class GrammarTopicResponse(GrammarTopicBase):
     is_published: bool
     created_at: datetime
     updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

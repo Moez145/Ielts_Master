@@ -2,7 +2,12 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+)
 
 SkillType = Literal["listening", "reading", "writing", "speaking"]
 TestDifficulty = Literal["beginner", "intermediate", "advanced"]
@@ -18,13 +23,23 @@ class PracticeTestBase(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, value: str) -> str:
+        value = value.strip()
 
-# Admin only: created_by comes from the token, version starts at 1
+        if not value:
+            raise ValueError("Title cannot be blank")
+
+        return value
+
+
+# Admin only: created_by comes from authentication
 class PracticeTestCreate(PracticeTestBase):
     is_published: bool = False
 
 
-# Admin only: skill_type is immutable, version is bumped by the server
+# Admin only: skill_type and version are immutable
 class PracticeTestUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = None
@@ -32,6 +47,19 @@ class PracticeTestUpdate(BaseModel):
     duration_minutes: int | None = Field(default=None, gt=0, le=300)
     total_marks: int | None = Field(default=None, gt=0)
     is_published: bool | None = None
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+
+        value = value.strip()
+
+        if not value:
+            raise ValueError("Title cannot be blank")
+
+        return value
 
 
 # Learner-facing list view
@@ -55,7 +83,7 @@ class PracticeTestResponse(PracticeTestBase):
     updated_at: datetime
 
 
-# Admin view: adds publication state and author
+# Admin view
 class PracticeTestAdminResponse(PracticeTestResponse):
     is_published: bool
     created_by: uuid.UUID

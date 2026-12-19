@@ -1,6 +1,6 @@
 import uuid
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class CourseModuleBase(BaseModel):
@@ -9,6 +9,14 @@ class CourseModuleBase(BaseModel):
     display_order: int = Field(default=0, ge=0)
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("title")
+    @classmethod
+    def strip_and_validate_title(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Title cannot be blank or whitespace only")
+        return stripped
 
 
 class CourseModuleCreate(CourseModuleBase):
@@ -20,6 +28,16 @@ class CourseModuleUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = None
     display_order: int | None = Field(default=None, ge=0)
+
+    @field_validator("title")
+    @classmethod
+    def strip_and_validate_optional_title(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Title cannot be blank or whitespace only")
+        return stripped
 
 
 class CourseModuleResponse(CourseModuleBase):

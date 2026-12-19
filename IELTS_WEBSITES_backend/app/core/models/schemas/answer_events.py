@@ -1,26 +1,33 @@
-from pydantic import BaseModel, EmailStr, ConfigDict, Field
 from datetime import datetime
-from uuid import UUID
 from typing import Any
+from uuid import UUID
 
-# Create Schema
+from pydantic import BaseModel, ConfigDict, Field
+
+
 class AnswerEventCreate(BaseModel):
-    attempt_answer_id:UUID
-    previous_answer:dict[str,Any]|None=None
-    new_answer:dict[str,Any]|None=None
-    event_type:str
-    
-# Update Schema
+    attempt_answer_id: UUID
+    previous_answer: dict[str, Any] | None = None
+    new_answer: dict[str, Any] | None = None
+    event_type: str = Field(min_length=1, max_length=30)
+
+
 class AnswerEventUpdate(BaseModel):
-    previous_schema:dict[str,Any]|None=None
-    new_answer:dict[str,Any]|None=None
-    event_type:str
-    
-# Response Schema
+    previous_answer: dict[str, Any] | None = None
+    new_answer: dict[str, Any] | None = None
+    event_type: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=30
+    )
+
+
 class AnswerEventResponse(BaseModel):
-    id:UUID
-    attempt_answer_id:UUID
-    previous_answer:dict[str,Any]|None=None
-    new_answer:dict[str,Any]|None=None
-    event_type:str
-    created_at:datetime
+    id: UUID
+    attempt_answer_id: UUID
+    previous_answer: dict[str, Any] | None
+    new_answer: dict[str, Any] | None
+    event_type: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

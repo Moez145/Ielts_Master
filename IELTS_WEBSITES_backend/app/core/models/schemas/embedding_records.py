@@ -1,3 +1,4 @@
+import math
 import uuid
 from datetime import datetime
 
@@ -13,24 +14,27 @@ class EmbeddingRecordBase(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-# Internal only: written by your ingestion pipeline
 class EmbeddingRecordCreate(EmbeddingRecordBase):
     embedding: list[float]
 
     @field_validator("embedding")
     @classmethod
-    def check_dimension(cls, v: list[float]) -> list[float]:
+    def check_embedding(cls, v: list[float]) -> list[float]:
         if len(v) != EMBEDDING_DIM:
-            raise ValueError(f"embedding must have {EMBEDDING_DIM} dimensions")
+            raise ValueError(
+                f"embedding must have {EMBEDDING_DIM} dimensions"
+            )
+
+        if not all(math.isfinite(value) for value in v):
+            raise ValueError("embedding values must be finite numbers")
+
         return v
 
 
-# Safe to return from a route: no vector
 class EmbeddingRecordResponse(EmbeddingRecordBase):
     id: uuid.UUID
     created_at: datetime
 
 
-# Internal only: includes the vector, don't use as a response_model
 class EmbeddingRecordInDB(EmbeddingRecordResponse):
     embedding: list[float]

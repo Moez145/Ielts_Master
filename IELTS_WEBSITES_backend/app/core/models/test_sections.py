@@ -3,6 +3,7 @@ from datetime import datetime
 
 from sqlalchemy import ForeignKey, String, Integer, DateTime
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import ForeignKey, String, Integer, DateTime, Text, CheckConstraint
 from sqlalchemy.sql import func
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -39,8 +40,8 @@ class TestSection(Base):
     )
 
     instruction: Mapped[str | None] = mapped_column(
-        String(255),
-        nullable=True
+    Text,
+    nullable=True
     )
 
     # Section Configuration
@@ -71,4 +72,22 @@ class TestSection(Base):
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False
+    )
+    __table_args__ = (
+    CheckConstraint(
+        "section_type IN ('listening', 'reading', 'writing', 'speaking')",
+        name="check_test_section_type",
+    ),
+    CheckConstraint(
+        "duration_minutes IS NULL OR duration_minutes BETWEEN 1 AND 300",
+        name="check_test_section_duration",
+    ),
+    CheckConstraint(
+        "total_marks IS NULL OR total_marks > 0",
+        name="check_test_section_total_marks",
+    ),
+    CheckConstraint(
+        "display_order >= 0",
+        name="check_test_section_display_order",
+    ),
     )

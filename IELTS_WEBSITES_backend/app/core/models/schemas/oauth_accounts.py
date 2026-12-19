@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 OAuthProvider = Literal["google", "apple", "facebook", "github"]
 
@@ -13,13 +13,23 @@ class OAuthAccountBase(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+    @field_validator("provider_user_id")
+    @classmethod
+    def strip_provider_user_id(cls, value: str) -> str:
+        value = value.strip()
 
-# Internal only: created by the OAuth callback after the provider's token is verified
+        if not value:
+            raise ValueError("provider_user_id cannot be blank")
+
+        return value
+
+
+# Internal only: created after OAuth token verification
 class OAuthAccountCreate(OAuthAccountBase):
     user_id: uuid.UUID
 
 
-# Client-facing: provider_user_id is not needed to show "Google connected"
+# Client-facing response
 class OAuthAccountResponse(BaseModel):
     id: uuid.UUID
     provider: OAuthProvider

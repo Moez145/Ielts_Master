@@ -13,7 +13,7 @@ class NotificationPreferenceBase(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-# Client-facing PATCH: send only the toggles that changed
+# Client-facing PATCH
 class NotificationPreferenceUpdate(BaseModel):
     email_enabled: bool | None = None
     push_enabled: bool | None = None
@@ -21,7 +21,9 @@ class NotificationPreferenceUpdate(BaseModel):
     marketing_emails: bool | None = None
 
 
+# Client-facing response
 class NotificationPreferenceResponse(NotificationPreferenceBase):
     id: uuid.UUID
     user_id: uuid.UUID
+    created_at: datetime
     updated_at: datetime

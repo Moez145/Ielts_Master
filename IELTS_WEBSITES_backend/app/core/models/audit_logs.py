@@ -54,11 +54,10 @@ class audit_logs(Base):
     )
     
     # Metadata
-    metadata: Mapped[dict | None] = mapped_column(
-        "metadata",
-        JSONB,
-        nullable=True
-    )
+    log_metadata: Mapped[dict | None] = mapped_column(
+    "metadata",
+    JSONB,
+    nullable=True)
 
     # Creation Timestamp
     created_at: Mapped[datetime] = mapped_column(
